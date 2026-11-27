@@ -1,0 +1,50 @@
+name: Prepare Xash3D iOS Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  prepare:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout Xash3D with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Select Xcode
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Checkout iOS dependencies
+        run: |
+          git submodule update --init --checkout 
+            3rdparty/nanogl 
+            3rdparty/zsign 
+            3rdparty/openssl
+
+      - name: Build SDL3 XCFramework
+        run: |
+          git clone https://github.com/libsdl-org/SDL.git
+          cd SDL/Xcode/SDL
+          xcodebuild 
+            -target SDL3.xcframework 
+            -configuration Release
+
+      - name: Inspect iOS project
+        run: |
+          echo "Xcode projects:"
+          find ios -name ".xcodeproj" -o -name ".xcworkspace"
+
+          echo "Build scripts:"
+          find scripts/ios -maxdepth 2 -type f
+
+      - name: Save SDL3 framework
+        uses: actions/upload-artifact@v4
+        with:
+          name: SDL3-iOS-XCFramework
+          path: SDL/Xcode/SDL/build/Release/SDL3.xcframework
+          if-no-files-found: warn
+          retention-days: 7
